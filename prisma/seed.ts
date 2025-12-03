@@ -1,13 +1,18 @@
 /**
  * Prisma 数据填充脚本
  * 用于在数据库中创建初始的测试数据
- * 运行命令: pnpm prisma db seed
+ * 运行命令: pnpm run prisma:seed
  */
 
+import 'dotenv/config';
 import { PrismaClient, ProjectStatus, TaskStatus } from '@prisma/client';
-import { Decimal } from '@prisma/client/runtime/library';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
 
-const prisma = new PrismaClient();
+// Prisma 7 requires adapter
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   console.log('开始填充数据...');
@@ -65,7 +70,7 @@ async function main() {
       endDate: new Date('2024-06-30'),
       manager: '王五',
       status: ProjectStatus.IN_PROGRESS,
-      budget: new Decimal(50000.00),
+      budget: 50000.00,
     },
   });
 
@@ -77,7 +82,7 @@ async function main() {
       endDate: new Date('2024-09-15'),
       manager: '王五',
       status: ProjectStatus.IN_PROGRESS,
-      budget: new Decimal(80000.00),
+      budget: 80000.00,
     },
   });
 
@@ -89,7 +94,7 @@ async function main() {
       endDate: new Date('2023-12-31'),
       manager: '李四',
       status: ProjectStatus.COMPLETED,
-      budget: new Decimal(35000.00),
+      budget: 35000.00,
     },
   });
 
@@ -118,8 +123,8 @@ async function main() {
         taskTitle: '搭建项目前端框架',
         taskDescription: '使用Next.js和Tailwind CSS初始化项目结构。',
         status: TaskStatus.COMPLETED,
-        estimatedHours: new Decimal(16),
-        actualHours: new Decimal(18),
+        estimatedHours: 16,
+        actualHours: 18,
       },
       {
         projectId: project1.id,
@@ -128,8 +133,8 @@ async function main() {
         taskTitle: '设计数据库模型',
         taskDescription: '使用Prisma设计数据库Schema。',
         status: TaskStatus.COMPLETED,
-        estimatedHours: new Decimal(12),
-        actualHours: new Decimal(10),
+        estimatedHours: 12,
+        actualHours: 10,
       },
       {
         projectId: project1.id,
@@ -138,8 +143,8 @@ async function main() {
         taskTitle: '开发项目列表页面',
         taskDescription: '实现项目列表的展示和新建功能。',
         status: TaskStatus.IN_PROGRESS,
-        estimatedHours: new Decimal(24),
-        actualHours: new Decimal(20),
+        estimatedHours: 24,
+        actualHours: 20,
       },
       {
         projectId: project2.id,
@@ -148,22 +153,23 @@ async function main() {
         taskTitle: '官网首页UI开发',
         taskDescription: '根据新设计稿实现首页界面。',
         status: TaskStatus.IN_PROGRESS,
-        estimatedHours: new Decimal(40),
-        actualHours: new Decimal(35),
+        estimatedHours: 40,
+        actualHours: 35,
       },
     ],
   });
 
   console.log(`创建了 ${await prisma.weeklyReport.count()} 条周报`);
 
-  console.log('数据填充完成！');
+  console.log('数据填充完成!');
 }
 
 main()
   .catch((e) => {
-    console.error(e);
+    console.error('错误:', e);
     process.exit(1);
   })
   .finally(async () => {
     await prisma.$disconnect();
+    await pool.end();
   });
