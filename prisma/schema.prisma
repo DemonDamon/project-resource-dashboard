@@ -1,0 +1,106 @@
+// Prisma Schema for Project Resource Dashboard
+// 人员项目管理资源仪表盘数据模型
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 项目模型
+model Project {
+  id          String   @id @default(cuid())
+  name        String   // 项目名称
+  description String?  @db.Text // 项目描述
+  startDate   DateTime // 开始日期
+  endDate     DateTime // 结束日期
+  manager     String   // 负责人
+  status      ProjectStatus @default(IN_PROGRESS) // 状态
+  budget      Decimal  @db.Decimal(12, 2) // 预估预算
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联关系
+  projectMembers ProjectMember[]
+  weeklyReports  WeeklyReport[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+// 项目状态枚举
+enum ProjectStatus {
+  IN_PROGRESS // 进行中
+  COMPLETED   // 已完成
+  PAUSED      // 暂停
+}
+
+// 人员模型
+model Member {
+  id          String   @id @default(cuid())
+  name        String   // 姓名
+  employeeId  String   @unique // 工号
+  department  String   // 部门
+  position    String   // 职位
+  contact     String?  // 联系方式
+  skills      String[] // 技能标签数组
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联关系
+  projectMembers ProjectMember[]
+  weeklyReports  WeeklyReport[]
+
+  @@index([employeeId])
+  @@index([department])
+}
+
+// 项目成员关联表(多对多)
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  memberId  String
+  role      String?  // 在项目中的角色
+  joinedAt  DateTime @default(now())
+
+  // 关联关系
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  member  Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, memberId])
+  @@index([projectId])
+  @@index([memberId])
+}
+
+// 周报模型
+model WeeklyReport {
+  id             String   @id @default(cuid())
+  projectId      String
+  memberId       String
+  weekNumber     Int      // 周次(例如: 202401表示2024年第1周)
+  taskTitle      String   // 任务标题
+  taskDescription String? @db.Text // 任务描述
+  status         TaskStatus @default(IN_PROGRESS) // 完成状态
+  estimatedHours Decimal  @db.Decimal(5, 2) // 预计工时
+  actualHours    Decimal  @db.Decimal(5, 2) // 实际工时
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // 关联关系
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  member  Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([memberId])
+  @@index([weekNumber])
+}
+
+// 任务状态枚举
+enum TaskStatus {
+  COMPLETED   // 已完成
+  IN_PROGRESS // 进行中
+  DELAYED     // 延迟
+}
