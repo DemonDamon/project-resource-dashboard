@@ -47,6 +47,8 @@
 
 ## 本地运行指南
 
+**注意**: 本项目使用 Prisma 7。根据其最新规范,数据库连接 URL 已从 `prisma/schema.prisma` 文件移至 `prisma.config.ts` 文件中进行管理,以提高配置的灵活性和安全性。您只需在 `.env` 文件中正确设置 `DATABASE_URL` 即可,无需修改 schema 文件。
+
 ### 1. 环境准备
 
 - [Node.js](https://nodejs.org/) (v18.17 或更高版本)
